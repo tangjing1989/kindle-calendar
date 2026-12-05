@@ -1,0 +1,57 @@
+name: render-calendar
+
+on:
+  schedule:
+    - cron: "5 16 * * *"        # 16:05 UTC = 次日 00:05 北京时间
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+env:
+  TZ: Asia/Shanghai
+  CAL_W: ${{ vars.CAL_W || '1072' }}
+  CAL_H: ${{ vars.CAL_H || '1448' }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install fonts & deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-cjk-extra
+          pip install -r requirements.txt
+
+      - name: Render today
+        run: |
+          DAY=$(date +%Y%m%d)
+          mkdir -p build
+          python render_calendar.py --width "$CAL_W" --height "$CAL_H" \
+            --out "build/cal-$DAY.png" --note "每日 00:05 自动刷新"
+          cp "build/cal-$DAY.png" build/today.png
+          echo "DAY=$DAY" >> "$GITHUB_ENV"
+          ls -l build
+
+      - name: Publish to assets branch
+        run: |
+          set -e
+          git config user.name  "calendar-bot"
+          git config user.email "bot@users.noreply.github.com"
+          cp "build/cal-$DAY.png" /tmp/cal.png
+          cp build/today.png /tmp/today.png
+          git checkout --orphan assets
+          git rm -rf . -q || true
+          cp /tmp/cal.png "cal-$DAY.png"
+          cp /tmp/today.png today.png
+          git add -f "cal-$DAY.png" today.png
+          git commit -m "calendar: $DAY"
+          git push -f origin assets

@@ -1,0 +1,13 @@
+services:
+  kindle-calendar:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: kindle-calendar
+    restart: unless-stopped
+    environment:
+      - CAL_W=1072      # 按机型改：PW3=1072x1448 / KT4=600x800 / KPW5=1236x1648
+      - CAL_H=1448
+      - TZ=Asia/Shanghai
+    ports:
+      - "8080:8080"

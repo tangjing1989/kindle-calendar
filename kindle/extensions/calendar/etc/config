@@ -1,0 +1,11 @@
+# —— 三种来源，选一个 ——
+# 1) GitHub Actions + jsDelivr（推荐，零服务器，国内可访问）
+CAL_URL="https://cdn.jsdelivr.net/gh/USER/REPO@assets/cal-{date}.png"
+# 2) GitHub Pages
+# CAL_URL="https://USER.github.io/REPO/cal-{date}.png"
+# 3) 自建/NAS
+# CAL_URL="http://192.168.1.2:8080/today.png"
+
+# 屏幕分辨率：PW3/PW4=1072x1448  KT4/K8/入门款=600x800  PW5=1236x1648  Oasis=1264x1680
+CAL_W=1072
+CAL_H=1448

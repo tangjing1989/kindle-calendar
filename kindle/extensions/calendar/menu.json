@@ -1,0 +1,11 @@
+{
+  "items": [
+    { "name": "显示今日万年历", "priority": 1, "action": "bin/show.sh", "params": "" },
+    { "name": "刷新图片", "priority": 2, "action": "bin/fetch.sh", "params": "" },
+    { "name": "退出全屏（回到书库）", "priority": 3, "action": "bin/stop.sh", "params": "" },
+    { "name": "设为开机自启", "priority": 4, "action": "bin/install_boot.sh", "params": "" },
+    { "name": "取消开机自启", "priority": 5, "action": "bin/uninstall_boot.sh", "params": "" },
+    { "name": "设为休眠屏保", "priority": 6, "action": "bin/screensaver.sh", "params": "" },
+    { "name": "还原休眠屏保", "priority": 7, "action": "bin/screensaver_restore.sh", "params": "" }
+  ]
+}
