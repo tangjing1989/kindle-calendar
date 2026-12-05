@@ -17,61 +17,118 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 import cnlunar
 
-FONT_CANDIDATES = [
-    "/System/Library/Fonts/Supplemental/Songti.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSerifCJK-Regular.ttc",
+import glob
+
+FONT_PATH = os.environ.get("CAL_FONT", "")      # 指定单个字体文件
+FONT_DIR = os.environ.get("CAL_FONT_DIR", "")   # 指定字体目录（扫描 *.ttc/*.otf/*.ttf）
+DEFAULT_FONT_GLOBS = [
+    "/System/Library/Fonts/Supplemental/Songti.ttc",       # macOS 宋体
+    "/usr/share/fonts/opentype/noto/NotoSerifCJK-*.ttc",   # Debian/Ubuntu 思源宋体
+    "/usr/share/fonts/truetype/noto/NotoSerifCJK-*.ttc",
+    "/usr/share/fonts/**/NotoSerifCJK-*.ttc",
 ]
-FONT_PATH = os.environ.get("CAL_FONT", "")
+
 BLACK, INK, GRAY, LIGHT, HAIR = 0, 20, 105, 158, 196
 _CACHE = {}
 _FACES = None
 
+# 文件名里的字重关键字 → 归一化名
+WEIGHT_HINTS = [
+    ("extralight", "extralight"), ("semibold", "semibold"), ("demilight", "light"),
+    ("light", "light"), ("thin", "thin"), ("black", "black"), ("heavy", "black"),
+    ("bold", "bold"), ("medium", "medium"), ("regular", "regular"),
+]
+WANT = {
+    "black":   ["black", "bold", "semibold"],
+    "bold":    ["bold", "semibold", "medium"],
+    "light":   ["light", "extralight", "regular"],
+    "regular": ["regular", "light", "medium"],
+}
+
+
+def _hint_of(path):
+    name = os.path.basename(path).lower()
+    for key, hint in WEIGHT_HINTS:
+        if key in name:
+            return hint
+    return ""
+
+
+def _font_files():
+    files = []
+    if FONT_PATH:
+        files.append(FONT_PATH)
+    if FONT_DIR and os.path.isdir(FONT_DIR):
+        for ext in ("*.ttc", "*.otf", "*.ttf", "*.TTF"):
+            files += sorted(glob.glob(os.path.join(FONT_DIR, ext)))
+    if not FONT_PATH:
+        for pat in DEFAULT_FONT_GLOBS:
+            hits = sorted(glob.glob(pat, recursive=True))
+            if hits:
+                files += hits
+    seen, out = set(), []
+    for f in files:
+        if f not in seen and os.path.exists(f):
+            seen.add(f)
+            out.append(f)
+    return out
+
 
 def _faces():
-    """扫描字体文件里的所有字面，返回 [(index, family, style)]"""
+    """扫描所有候选字体，返回 [(path, index, family, style, weight_hint)]"""
     global _FACES
     if _FACES is not None:
         return _FACES
-    cands = [FONT_PATH] if FONT_PATH else []
-    cands += [p for p in FONT_CANDIDATES if p not in cands]
     _FACES = []
-    for path in cands:
-        if not os.path.exists(path):
-            continue
+    for path in _font_files():
+        hint = _hint_of(path)
         for i in range(16):
             try:
                 nm = ImageFont.truetype(path, 24, index=i).getname()
             except Exception:
                 break
-            _FACES.append((path, i, nm[0], nm[1]))
-        if _FACES:
-            break
+            _FACES.append((path, i, nm[0], nm[1], hint))
     return _FACES
+
+
+def _is_sc(face):
+    """简体字面优先级：Songti SC / Noto Serif CJK SC 最高，STSong 次之"""
+    fam = face[2].lower().replace(" ", "")
+    if "sc" in fam:
+        return 2
+    if "stsong" in fam:
+        return 1
+    return 0
 
 
 def F(size, weight="regular"):
     key = (int(size), weight)
     if key in _CACHE:
         return _CACHE[key]
-    want = {"black": [("black",), ("bold",)],
-            "bold": [("bold",), ("semibold",), ("regular",)],
-            "light": [("light",), ("regular",)],
-            "regular": [("regular",), ("light",)]}[weight]
     faces = _faces()
+    if not faces:
+        raise SystemExit("找不到中文字体：请设置 CAL_FONT 或 CAL_FONT_DIR")
+
+    def best(cands):
+        return max(cands, key=_is_sc) if cands else None
+
     pick = None
-    for (style,) in want:
-        for f in faces:
-            if style.lower() in f[3].lower() and "sc" in f[2].lower():
-                pick = f
-                break
-        if pick:
+    for want in WANT.get(weight, ["regular"]):
+        hit = [f for f in faces if f[4] == want and _is_sc(f)]
+        if hit:
+            pick = best(hit)
             break
-    if not pick and faces:
-        pick = faces[0]
-    if pick is None:
-        raise SystemExit("找不到中文字体，请用 CAL_FONT 指定宋体/思源宋体路径")
+    if not pick:                              # Songti.ttc 这类单文件多字面
+        styles = {"black": ["black"], "bold": ["bold"], "light": ["light"],
+                  "regular": ["regular"]}[weight]
+        for st in styles:
+            hit = [f for f in faces if st in f[3].lower() and _is_sc(f)]
+            if hit:
+                pick = best(hit)
+                break
+    if not pick:
+        pick = best(faces)
+
     _CACHE[key] = ImageFont.truetype(pick[0], int(size), index=pick[1])
     return _CACHE[key]
 
@@ -233,7 +290,7 @@ def render(date, W=1072, H=1448, out="calendar.png", note=""):
         cy = grid_start + (idx // 7) * row_h
         today = day == date.day
         if today:
-            top_pad, h = px(1), px(60)
+            top_pad, h = px(5), px(66)
             d.rounded_rectangle([cx - px(26), cy - top_pad, cx + px(26), cy - top_pad + h],
                                 radius=px(9), fill=BLACK)
         text(d, (cx, cy + px(30)), str(day),
@@ -247,7 +304,7 @@ def render(date, W=1072, H=1448, out="calendar.png", note=""):
         else:
             sub = ld.lunarDayCn[1:] if len(ld.lunarDayCn) == 3 else ld.lunarDayCn
             sub_f = F(px(18))
-        text(d, (cx, cy + px(47)), sub, sub_f, 255 if today else LIGHT, anchor="ms")
+        text(d, (cx, cy + px(49)), sub, sub_f, 255 if today else 138, anchor="ms")
 
     # ===== 页脚 =====
     hline(d, M, W - M, foot_y - px(26))
