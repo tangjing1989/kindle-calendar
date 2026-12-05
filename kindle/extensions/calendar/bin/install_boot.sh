@@ -7,8 +7,7 @@ LOG=$DIR/var/calendar.log
 mntroot rw || exit 1
 
 cat > "$JOB" <<'EOF'
-start on started lab126_gui
-stop on stopping lab126_gui
+start on startup
 
 respawn
 respawn limit 3 60
