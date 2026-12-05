@@ -1,6 +1,6 @@
 # —— 三种来源，选一个 ——
 # 1) GitHub Actions + jsDelivr（推荐，零服务器，国内可访问）
-CAL_URL="https://cdn.jsdelivr.net/gh/USER/REPO@assets/cal-{date}.png"
+CAL_URL="https://cdn.jsdelivr.net/gh/tangjing1989/kindle-calendar@assets/cal-{date}.png"
 # 2) GitHub Pages
 # CAL_URL="https://USER.github.io/REPO/cal-{date}.png"
 # 3) 自建/NAS
