@@ -9,3 +9,10 @@ CAL_URL="https://cdn.jsdelivr.net/gh/tangjing1989/kindle-calendar@assets/cal-{da
 # 屏幕分辨率：PW3/PW4=1072x1448  KT4/K8/入门款=600x800  PW5=1236x1648  Oasis=1264x1680
 CAL_W=1072
 CAL_H=1448
+
+# 背光（PW3 无环境光传感器，只能按时间分档 + 手动）
+# 亮度档位 0-24；白天档、夜间档；夜间时段按 24 小时制
+LIGHT_DAY=14
+LIGHT_NIGHT=4
+NIGHT_START=22
+NIGHT_END=7

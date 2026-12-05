@@ -28,7 +28,7 @@ DEFAULT_FONT_GLOBS = [
     "/usr/share/fonts/**/NotoSerifCJK-*.ttc",
 ]
 
-BLACK, INK, GRAY, LIGHT, HAIR = 0, 20, 105, 158, 196
+BLACK, INK, GRAY, LIGHT, HAIR = 0, 20, 70, 105, 168
 _CACHE = {}
 _FACES = None
 
@@ -251,13 +251,14 @@ def render(date, W=1072, H=1448, out="calendar.png", note=""):
         tx = x0 + tag + px(26)
         avail = col - tag - px(50)
         per_col = 2
+        row_step = px(46)
         for i, it in enumerate(items):
-            cx = tx + (i // per_col) * (avail // 2)
-            cy = by + px(34) + (i % per_col) * px(52)
-            text(d, (cx, cy), it, F(px(34)), INK, anchor="ls")
+            cx = tx + (i % per_col) * (avail // 2)
+            cy = by + px(34) + (i // per_col) * row_step
+            text(d, (cx, cy), it, F(px(32)), INK, anchor="ls")
 
-    yi = pick_items(L.goodThing, 4) or ["诸事不宜"]
-    ji = pick_items(L.badThing, 4) or ["无"]
+    yi = pick_items(L.goodThing, 6) or ["诸事不宜"]
+    ji = pick_items(L.badThing, 6) or ["无"]
     block(M, "宜", yi)
     block(M + col + px(30), "忌", ji)
 
@@ -304,7 +305,7 @@ def render(date, W=1072, H=1448, out="calendar.png", note=""):
         else:
             sub = ld.lunarDayCn[1:] if len(ld.lunarDayCn) == 3 else ld.lunarDayCn
             sub_f = F(px(18))
-        text(d, (cx, cy + px(49)), sub, sub_f, 255 if today else 138, anchor="ms")
+        text(d, (cx, cy + px(49)), sub, sub_f, 255 if today else 100, anchor="ms")
 
     # ===== 页脚 =====
     hline(d, M, W - M, foot_y - px(26))
